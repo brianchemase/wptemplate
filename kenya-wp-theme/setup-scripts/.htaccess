@@ -1,0 +1,152 @@
+# ============================================================
+# Kenya Professional WordPress Site — .htaccess
+# Security hardening + performance optimizations
+# Place this in your WordPress root directory
+# ============================================================
+
+# ── WordPress standard rules ────────────────────────────────
+# BEGIN WordPress
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.php [L]
+</IfModule>
+# END WordPress
+
+# ── Security Headers ─────────────────────────────────────────
+<IfModule mod_headers.c>
+  # Prevent clickjacking
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Prevent MIME sniffing
+  Header always set X-Content-Type-Options "nosniff"
+  # Enable XSS protection in older browsers
+  Header always set X-XSS-Protection "1; mode=block"
+  # Referrer policy
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # Permissions policy
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  # Remove server info
+  Header unset Server
+  Header unset X-Powered-By
+</IfModule>
+
+# ── Disable XML-RPC ─────────────────────────────────────────
+<Files xmlrpc.php>
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+  </IfModule>
+</Files>
+
+# ── Protect wp-config.php ───────────────────────────────────
+<Files wp-config.php>
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+  </IfModule>
+</Files>
+
+# ── Protect .htaccess itself ────────────────────────────────
+<Files .htaccess>
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+  </IfModule>
+</Files>
+
+# ── Block access to sensitive files ────────────────────────
+<FilesMatch "\.(log|sql|bak|tar|gz|zip|env|ini|cfg)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ── Protect readme and license ──────────────────────────────
+<Files ~ "^(readme|license|README|LICENSE)\.(html|txt|md)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</Files>
+
+# ── Block WordPress PHP files in uploads ────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^wp-content/uploads/.*\.php$ - [F,L]
+</IfModule>
+
+# ── Prevent user enumeration ────────────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteCond %{QUERY_STRING} ^author=([0-9]*)
+  RewriteRule .* /? [L,R=301]
+</IfModule>
+
+# ── Performance: Caching ─────────────────────────────────────
+<IfModule mod_expires.c>
+  ExpiresActive On
+  # Images
+  ExpiresByType image/jpeg         "access plus 1 year"
+  ExpiresByType image/jpg          "access plus 1 year"
+  ExpiresByType image/png          "access plus 1 year"
+  ExpiresByType image/gif          "access plus 1 year"
+  ExpiresByType image/webp         "access plus 1 year"
+  ExpiresByType image/svg+xml      "access plus 1 year"
+  ExpiresByType image/x-icon       "access plus 1 year"
+  # CSS & JS
+  ExpiresByType text/css           "access plus 1 month"
+  ExpiresByType text/javascript    "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  # Fonts
+  ExpiresByType font/woff          "access plus 1 year"
+  ExpiresByType font/woff2         "access plus 1 year"
+  ExpiresByType application/font-woff  "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+  # HTML / XML
+  ExpiresByType text/html          "access plus 0 seconds"
+  ExpiresByType text/xml           "access plus 0 seconds"
+</IfModule>
+
+# ── Performance: Gzip Compression ────────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE text/javascript
+  AddOutputFilterByType DEFLATE application/javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE text/xml
+  AddOutputFilterByType DEFLATE application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml
+  AddOutputFilterByType DEFLATE font/woff
+  AddOutputFilterByType DEFLATE font/woff2
+</IfModule>
+
+# ── Performance: Browser cache control ───────────────────────
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "max-age=2592000, public"
+  </FilesMatch>
+  <FilesMatch "\.(ico|jpg|jpeg|png|gif|webp|svg|woff|woff2)$">
+    Header set Cache-Control "max-age=31536000, public, immutable"
+  </FilesMatch>
+</IfModule>
+
+# ── Disable directory listing ────────────────────────────────
+Options -Indexes
+
+# ── Charset: UTF-8 for UA compliance ─────────────────────────
+AddDefaultCharset UTF-8
